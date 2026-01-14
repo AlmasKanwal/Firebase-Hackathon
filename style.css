@@ -1,0 +1,544 @@
+/* ===========================
+   Custom Variables
+   =========================== */
+:root {
+    --primary-purple: #9b59b6;
+    --dark-purple: #7d3c98;
+    --light-purple: #bb8fce;
+    --bg-dark: #1e1e1e;
+    --bg-dark-light: #2b2b2b;
+    --bg-card: #2f2f2f;
+    --text-light: #ffffff;
+    --text-muted: #b3b3b3;
+    --text-gray: #8e8e8e;
+    --border-color: #404040;
+}
+
+/* ===========================
+   Reset & Base Styles
+   =========================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-light);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===========================
+   Navbar Styles
+   =========================== */
+.bg-dark-custom {
+    background-color: var(--bg-dark-light) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary-purple) !important;
+    transition: transform 0.3s ease;
+}
+
+.navbar-brand:hover {
+    transform: scale(1.05);
+}
+
+.navbar-brand i {
+    margin-right: 8px;
+}
+
+.nav-link {
+    color: var(--text-muted) !important;
+    font-weight: 500;
+    margin: 0 10px;
+    padding: 8px 15px !important;
+    border-radius: 5px;
+    transition: all 0.3s ease;
+}
+
+.nav-link:hover {
+    color: var(--primary-purple) !important;
+    background-color: rgba(155, 89, 182, 0.1);
+}
+
+.nav-link.active {
+    color: var(--primary-purple) !important;
+    background-color: rgba(155, 89, 182, 0.15);
+}
+
+.nav-link i {
+    margin-right: 5px;
+}
+
+.btn-logout {
+    background-color: var(--primary-purple);
+    color: var(--text-light);
+    border: none;
+    padding: 8px 20px;
+    border-radius: 5px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-logout:hover {
+    background-color: var(--dark-purple);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(155, 89, 182, 0.3);
+}
+
+/* ===========================
+   Hero Section
+   =========================== */
+.hero-section {
+    background: linear-gradient(135deg, var(--bg-dark-light) 0%, var(--bg-dark) 100%);
+    padding: 80px 0 60px;
+    border-bottom: 3px solid var(--primary-purple);
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: radial-gradient(circle at 20% 50%, rgba(155, 89, 182, 0.1) 0%, transparent 50%);
+}
+
+.hero-section h1 {
+    color: var(--text-light);
+    position: relative;
+    z-index: 1;
+}
+
+.hero-section .lead {
+    color: var(--text-muted);
+    position: relative;
+    z-index: 1;
+}
+
+/* ===========================
+   Profile Header
+   =========================== */
+.profile-header {
+    background: linear-gradient(135deg, var(--bg-dark-light) 0%, var(--bg-dark) 100%);
+    padding: 60px 0 40px;
+    border-bottom: 3px solid var(--primary-purple);
+}
+
+/* ===========================
+   Section Headers
+   =========================== */
+.section-header {
+    margin-bottom: 40px;
+}
+
+.section-title {
+    color: var(--primary-purple);
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.section-subtitle {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+}
+
+/* ===========================
+   Auth Container
+   =========================== */
+.auth-container {
+    min-height: calc(100vh - 200px);
+    display: flex;
+    align-items: center;
+    padding: 60px 0;
+}
+
+.auth-card {
+    background-color: var(--bg-dark-light);
+    border-radius: 15px;
+    padding: 40px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border-color);
+}
+
+/* ===========================
+   Form Styles
+   =========================== */
+.form-control {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-light);
+    padding: 12px 15px;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    background-color: var(--bg-card);
+    border-color: var(--primary-purple);
+    color: var(--text-light);
+    box-shadow: 0 0 0 0.2rem rgba(155, 89, 182, 0.25);
+}
+
+.form-control::placeholder {
+    color: var(--text-gray);
+}
+
+.form-label {
+    color: var(--text-light);
+    font-weight: 500;
+    margin-bottom: 8px;
+}
+
+.form-label i {
+    color: var(--primary-purple);
+    margin-right: 5px;
+}
+
+/* ===========================
+   Button Styles
+   =========================== */
+.btn-purple {
+    background-color: var(--primary-purple);
+    border: none;
+    color: var(--text-light);
+    padding: 12px 30px;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.btn-purple:hover {
+    background-color: var(--dark-purple);
+    color: var(--text-light);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(155, 89, 182, 0.4);
+}
+
+.btn-google {
+    background-color: #fff;
+    color: #333;
+    border: 1px solid #ddd;
+    padding: 12px 30px;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.btn-google:hover {
+    background-color: #f8f8f8;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+.btn-google i {
+    margin-right: 8px;
+}
+
+/* ===========================
+   Divider
+   =========================== */
+.divider {
+    position: relative;
+    text-align: center;
+    margin: 25px 0;
+}
+
+.divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background-color: var(--border-color);
+}
+
+.divider span {
+    background-color: var(--bg-dark-light);
+    color: var(--text-muted);
+    padding: 0 15px;
+    position: relative;
+    font-weight: 500;
+}
+
+/* ===========================
+   Blog Cards
+   =========================== */
+.blog-card {
+    background-color: var(--bg-dark-light);
+    border-radius: 12px;
+    padding: 25px;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.blog-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(155, 89, 182, 0.3);
+    border-color: var(--primary-purple);
+}
+
+.blog-card h3 {
+    color: var(--primary-purple);
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.blog-card p {
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    flex-grow: 1;
+    line-height: 1.7;
+}
+
+.blog-card .btn-read-more {
+    background-color: var(--primary-purple);
+    color: var(--text-light);
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    display: inline-block;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.blog-card .btn-read-more:hover {
+    background-color: var(--dark-purple);
+    transform: translateX(5px);
+}
+
+.blog-card .blog-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.blog-card .btn-edit {
+    background-color: #3498db;
+    color: var(--text-light);
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.blog-card .btn-edit:hover {
+    background-color: #2980b9;
+    transform: translateY(-2px);
+}
+
+.blog-card .btn-delete {
+    background-color: #e74c3c;
+    color: var(--text-light);
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.blog-card .btn-delete:hover {
+    background-color: #c0392b;
+    transform: translateY(-2px);
+}
+
+/* ===========================
+   Blog Detail Page
+   =========================== */
+.blog-detail-card {
+    background-color: var(--bg-dark-light);
+    border-radius: 15px;
+    padding: 40px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+}
+
+.blog-detail-card h1 {
+    color: var(--primary-purple);
+    margin-bottom: 20px;
+}
+
+.blog-meta {
+    padding-bottom: 20px;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.blog-meta span {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.blog-content-text {
+    color: var(--text-light);
+    font-size: 1.1rem;
+    line-height: 1.8;
+    margin-top: 30px;
+    white-space: pre-wrap;
+}
+
+/* ===========================
+   Modal Styles
+   =========================== */
+.modal-content {
+    background-color: var(--bg-dark-light);
+    border: 1px solid var(--border-color);
+    border-radius: 15px;
+}
+
+.bg-dark-light {
+    background-color: var(--bg-dark-light) !important;
+}
+
+.modal-header {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-footer {
+    border-top: 1px solid var(--border-color);
+}
+
+.modal-title {
+    color: var(--primary-purple);
+}
+
+.btn-close-white {
+    filter: invert(1);
+}
+
+/* ===========================
+   Loading Spinner
+   =========================== */
+.spinner-border.text-purple {
+    color: var(--primary-purple) !important;
+}
+
+.text-purple {
+    color: var(--primary-purple) !important;
+}
+
+/* ===========================
+   Footer
+   =========================== */
+.footer {
+    background-color: var(--bg-dark-light);
+    padding: 30px 0;
+    margin-top: auto;
+    border-top: 2px solid var(--primary-purple);
+}
+
+.footer p {
+    color: var(--text-muted);
+    margin: 0;
+}
+
+/* ===========================
+   Utility Classes
+   =========================== */
+.text-muted {
+    color: var(--text-muted) !important;
+}
+
+/* ===========================
+   Responsive Design
+   =========================== */
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 50px 0 40px;
+    }
+    
+    .hero-section h1 {
+        font-size: 2rem;
+    }
+    
+    .auth-card {
+        padding: 30px 20px;
+    }
+    
+    .blog-detail-card {
+        padding: 25px 20px;
+    }
+    
+    .navbar-brand {
+        font-size: 1.2rem;
+    }
+    
+    .nav-link {
+        margin: 5px 0;
+    }
+}
+
+@media (max-width: 576px) {
+    .hero-section h1 {
+        font-size: 1.5rem;
+    }
+    
+    .hero-section .lead {
+        font-size: 1rem;
+    }
+    
+    .blog-card {
+        padding: 20px;
+    }
+    
+    .blog-card h3 {
+        font-size: 1.3rem;
+    }
+}
+
+/* ===========================
+   Animations
+   =========================== */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.blog-card {
+    animation: fadeIn 0.5s ease;
+}
+
+/* ===========================
+   Scrollbar Styling
+   =========================== */
+::-webkit-scrollbar {
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-dark);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--primary-purple);
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--dark-purple);
+}
