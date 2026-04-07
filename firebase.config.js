@@ -1,16 +1,15 @@
 // Firebase Initialization
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 
 import {
     getAuth,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
-    sendEmailVerification,
     signOut,
     onAuthStateChanged,
     GoogleAuthProvider,
     signInWithPopup,
-} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
 import { 
     getFirestore,
@@ -19,14 +18,14 @@ import {
     getDoc,
     updateDoc,
     collection,
-    getDocs,
     onSnapshot,
     deleteDoc,
     query,
     where,
     orderBy,
-    serverTimestamp
-} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+    serverTimestamp,
+    addDoc
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // Firebase Config
 const firebaseConfig = {
@@ -43,12 +42,10 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// Exports
 export {
     auth,
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
-    sendEmailVerification,
     signOut,
     onAuthStateChanged,
     GoogleAuthProvider,
@@ -59,11 +56,11 @@ export {
     getDoc,
     updateDoc,
     collection,
-    getDocs,
     onSnapshot,
     deleteDoc,
     query,
     where,
     orderBy,
-    serverTimestamp
+    serverTimestamp,
+    addDoc
 };

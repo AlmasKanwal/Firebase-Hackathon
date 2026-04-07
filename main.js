@@ -1,24 +1,24 @@
 import {
-    auth, 
-    createUserWithEmailAndPassword, 
+    auth,
+    createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
-    onAuthStateChanged, 
-    signOut, 
-    GoogleAuthProvider, 
+    onAuthStateChanged,
+    signOut,
+    GoogleAuthProvider,
     signInWithPopup,
-    db, 
-    doc, 
-    setDoc, 
+    db,
+    doc,
+    setDoc,
     getDoc,
-    collection, 
-    getDocs, 
-    query, 
-    where, 
-    deleteDoc, 
-    updateDoc,
+    collection,
     onSnapshot,
+    deleteDoc,
+    updateDoc,
+    query,
+    where,
     orderBy,
-    serverTimestamp
+    serverTimestamp,
+    addDoc
 } from './firebase.config.js';
 
 // ===========================
@@ -26,260 +26,406 @@ import {
 // ===========================
 let editBlogId = null;
 let blogModalInstance = null;
+let currentUser = null;
+
+// ===========================
+// Utility: Escape HTML
+// ===========================
+function escapeHtml(text) {
+    if (!text) return '';
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+    return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+// ===========================
+// Utility: Show Toast
+// ===========================
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `ak-toast ak-toast-${type}`;
+    toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${message}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.classList.add('show'), 10);
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 400);
+    }, 3000);
+}
 
 // ===========================
 // Navbar Management
 // ===========================
-const updateNavbar = (user) => {
+function updateNavbar(user) {
     const navLogin = document.getElementById('navLogin');
     const navSignup = document.getElementById('navSignup');
     const navProfile = document.getElementById('navProfile');
     const navLogout = document.getElementById('navLogout');
-    
+
     if (user) {
-        // User is logged in
         if (navLogin) navLogin.style.display = 'none';
         if (navSignup) navSignup.style.display = 'none';
         if (navProfile) navProfile.style.display = 'block';
         if (navLogout) navLogout.style.display = 'block';
     } else {
-        // User is logged out
         if (navLogin) navLogin.style.display = 'block';
         if (navSignup) navSignup.style.display = 'block';
-        if (navProfile) navProfile.style.display = 'block';
+        if (navProfile) navProfile.style.display = 'none';
         if (navLogout) navLogout.style.display = 'none';
     }
-};
+}
 
 // ===========================
 // Auth State Observer
 // ===========================
 onAuthStateChanged(auth, (user) => {
+    currentUser = user;
     updateNavbar(user);
-    
-    // Update user email on profile page
-    if (window.location.pathname.includes('profile.html')) {
-        const userEmailElement = document.getElementById('userEmail');
-        if (userEmailElement && user) {
-            userEmailElement.textContent = `${user.email}'s Blogs`;
+
+    const path = window.location.pathname;
+
+    // Profile page: require auth
+    if (path.includes('profile.html')) {
+        if (!user) {
+            window.location.href = 'login.html';
+            return;
+        }
+        const userEmailEl = document.getElementById('userEmail');
+        if (userEmailEl) userEmailEl.textContent = user.email;
+        loadProfileBlogs(user);
+    }
+
+    // Home page: load all blogs
+    if (path.includes('index.html') || path === '/' || path.endsWith('/')) {
+        loadHomeBlogs(user);
+    }
+
+    // Blog detail page
+    if (path.includes('blog.html')) {
+        loadBlogDetail(user);
+    }
+});
+
+// ===========================
+// Logout
+// ===========================
+document.addEventListener('click', async (e) => {
+    if (e.target.closest('#logoutBtn')) {
+        try {
+            await signOut(auth);
+            showToast('Logged out successfully!');
+            window.location.href = 'index.html';
+        } catch (err) {
+            showToast('Logout failed: ' + err.message, 'error');
         }
     }
 });
 
 // ===========================
-// Logout Functionality
+// Signup
 // ===========================
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-    logoutBtn.addEventListener('click', async () => {
-        try {
-            await signOut(auth);
-            alert('Logged out successfully!');
-            window.location.href = 'index.html';
-        } catch (error) {
-            console.error('Error logging out:', error);
-            alert('Error logging out: ' + error.message);
-        }
-    });
-}
-
-// ===========================
-// Signup Functionality
-// ===========================
-const signupBtn = document.getElementById('signupBtn');
 const signupForm = document.getElementById('signupForm');
-
 if (signupForm) {
     signupForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+        const signupBtn = document.getElementById('signupBtn');
         const email = document.getElementById('signupEmail').value.trim();
         const pass = document.getElementById('signupPass').value;
-        
-        if (!email || !pass) {
-            alert('Please fill in all fields!');
-            return;
-        }
-        
-        if (pass.length < 6) {
-            alert('Password must be at least 6 characters long!');
-            return;
-        }
-        
+
+        if (!email || !pass) return showToast('Please fill all fields!', 'error');
+        if (pass.length < 6) return showToast('Password must be at least 6 characters!', 'error');
+
+        signupBtn.disabled = true;
+        signupBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...';
+
         try {
-            signupBtn.disabled = true;
-            signupBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
-            
             await createUserWithEmailAndPassword(auth, email, pass);
-            alert('Account created successfully!');
-            window.location.href = 'profile.html';
-        } catch (error) {
-            console.error('Signup error:', error);
-            alert('Error: ' + error.message);
+            showToast('Account created! Please login.');
+            setTimeout(() => window.location.href = 'login.html', 1200);
+        } catch (err) {
+            showToast(err.message, 'error');
         } finally {
-            if (signupBtn) {
-                signupBtn.disabled = false;
-                signupBtn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
-            }
+            signupBtn.disabled = false;
+            signupBtn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
         }
     });
 }
 
 // ===========================
-// Google Signup/Login
+// Login
 // ===========================
-const signupGoogleBtn = document.getElementById('signupGoogleBtn');
-const loginGoogleBtn = document.getElementById('loginGoogleBtn');
-const googleProvider = new GoogleAuthProvider();
-
-if (signupGoogleBtn) {
-    signupGoogleBtn.addEventListener('click', async () => {
-        try {
-            signupGoogleBtn.disabled = true;
-            signupGoogleBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
-            
-            await signInWithPopup(auth, googleProvider);
-            window.location.href = 'profile.html';
-        } catch (error) {
-            console.error('Google signup error:', error);
-            alert('Error: ' + error.message);
-            signupGoogleBtn.disabled = false;
-            signupGoogleBtn.innerHTML = '<i class="fab fa-google"></i> Signup with Google';
-        }
-    });
-}
-
-if (loginGoogleBtn) {
-    loginGoogleBtn.addEventListener('click', async () => {
-        try {
-            loginGoogleBtn.disabled = true;
-            loginGoogleBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
-            
-            await signInWithPopup(auth, googleProvider);
-            window.location.href = 'profile.html';
-        } catch (error) {
-            console.error('Google login error:', error);
-            alert('Error: ' + error.message);
-            loginGoogleBtn.disabled = false;
-            loginGoogleBtn.innerHTML = '<i class="fab fa-google"></i> Login with Google';
-        }
-    });
-}
-
-// ===========================
-// Login Functionality
-// ===========================
-const loginBtn = document.getElementById('loginBtn');
 const loginForm = document.getElementById('loginForm');
-
 if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+        const loginBtn = document.getElementById('loginBtn');
         const email = document.getElementById('loginEmail').value.trim();
         const pass = document.getElementById('loginPass').value;
-        
-        if (!email || !pass) {
-            alert('Please fill in all fields!');
-            return;
-        }
-        
+
+        if (!email || !pass) return showToast('Please fill all fields!', 'error');
+
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+
         try {
-            loginBtn.disabled = true;
-            loginBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
-            
             await signInWithEmailAndPassword(auth, email, pass);
-            alert('Login successful!');
-            window.location.href = 'profile.html';
-        } catch (error) {
-            console.error('Login error:', error);
-            alert('Error: ' + error.message);
+            showToast('Welcome back!');
+            setTimeout(() => window.location.href = 'index.html', 1200);
+        } catch (err) {
+            showToast('Invalid email or password!', 'error');
         } finally {
-            if (loginBtn) {
-                loginBtn.disabled = false;
-                loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
-            }
+            loginBtn.disabled = false;
+            loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login';
         }
     });
 }
 
 // ===========================
-// Blog Modal Management
+// Load Home Blogs (All Blogs)
 // ===========================
-const createBlogBtn = document.getElementById('createBlogBtn');
-const saveBlogBtn = document.getElementById('saveBlogBtn');
-const blogForm = document.getElementById('blogForm');
+function loadHomeBlogs(user) {
+    const blogsList = document.getElementById('blogsList');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const noBlogsMessage = document.getElementById('noBlogsMessage');
 
+    if (!blogsList) return;
+
+    if (loadingSpinner) loadingSpinner.style.display = 'block';
+
+    // Simple query without orderBy to avoid index requirement
+    const q = query(collection(db, 'blogs'));
+
+    onSnapshot(q, (snapshot) => {
+        if (loadingSpinner) loadingSpinner.style.display = 'none';
+        blogsList.innerHTML = '';
+
+        if (snapshot.empty) {
+            if (noBlogsMessage) noBlogsMessage.style.display = 'block';
+            return;
+        }
+
+        if (noBlogsMessage) noBlogsMessage.style.display = 'none';
+
+        // Sort client-side by createdAt descending
+        const blogs = [];
+        snapshot.forEach(docSnap => blogs.push({ id: docSnap.id, ...docSnap.data() }));
+        blogs.sort((a, b) => {
+            const aTime = a.createdAt?.seconds || 0;
+            const bTime = b.createdAt?.seconds || 0;
+            return bTime - aTime;
+        });
+
+        blogs.forEach(data => {
+            const blogId = data.id;
+            const isOwner = user && data.uid === user.uid;
+            const col = document.createElement('div');
+            col.className = 'col-md-6 col-lg-4';
+
+            const dateStr = data.createdAt
+                ? new Date(data.createdAt.seconds * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+                : 'Just now';
+
+            col.innerHTML = `
+                <div class="blog-card">
+                    <div class="blog-card-badge">
+                        <i class="fas fa-user-circle"></i>
+                        <span>${escapeHtml(data.authorEmail ? data.authorEmail.split('@')[0] : 'Anonymous')}</span>
+                    </div>
+                    <h3>${escapeHtml(data.title)}</h3>
+                    <p>${escapeHtml(data.content.substring(0, 150))}${data.content.length > 150 ? '...' : ''}</p>
+                    <div class="blog-card-footer">
+                        <span class="blog-date"><i class="fas fa-calendar-alt"></i> ${dateStr}</span>
+                        <a href="blog.html?id=${blogId}" class="btn-read-more">
+                            <i class="fas fa-book-open"></i> Read More
+                        </a>
+                    </div>
+                    ${isOwner ? `
+                        <div class="blog-actions">
+                            <button class="btn-edit" data-id="${blogId}" data-title="${escapeHtml(data.title)}" data-content="${escapeHtml(data.content)}">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button class="btn-delete" data-id="${blogId}">
+                                <i class="fas fa-trash-alt"></i> Delete
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            blogsList.appendChild(col);
+        });
+
+        attachBlogActions();
+    }, (err) => {
+        if (loadingSpinner) loadingSpinner.style.display = 'none';
+        console.error('Error loading blogs:', err);
+        showToast('Error loading blogs. Check Firestore rules.', 'error');
+    });
+}
+
+// ===========================
+// Load Profile Blogs (User Only)
+// ===========================
+function loadProfileBlogs(user) {
+    const blogsList = document.getElementById('blogsList');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const noBlogsMessage = document.getElementById('noBlogsMessage');
+
+    if (!blogsList) return;
+
+    if (loadingSpinner) loadingSpinner.style.display = 'block';
+
+    const q = query(collection(db, 'blogs'), where('uid', '==', user.uid));
+
+    onSnapshot(q, (snapshot) => {
+        if (loadingSpinner) loadingSpinner.style.display = 'none';
+        blogsList.innerHTML = '';
+
+        if (snapshot.empty) {
+            if (noBlogsMessage) noBlogsMessage.style.display = 'block';
+            return;
+        }
+
+        if (noBlogsMessage) noBlogsMessage.style.display = 'none';
+
+        const blogs = [];
+        snapshot.forEach(docSnap => blogs.push({ id: docSnap.id, ...docSnap.data() }));
+        blogs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+        blogs.forEach(data => {
+            const blogId = data.id;
+            const col = document.createElement('div');
+            col.className = 'col-md-6 col-lg-4';
+
+            const dateStr = data.createdAt
+                ? new Date(data.createdAt.seconds * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+                : 'Just now';
+
+            col.innerHTML = `
+                <div class="blog-card">
+                    <h3>${escapeHtml(data.title)}</h3>
+                    <p>${escapeHtml(data.content.substring(0, 150))}${data.content.length > 150 ? '...' : ''}</p>
+                    <div class="blog-card-footer">
+                        <span class="blog-date"><i class="fas fa-calendar-alt"></i> ${dateStr}</span>
+                        <a href="blog.html?id=${blogId}" class="btn-read-more">
+                            <i class="fas fa-book-open"></i> Read More
+                        </a>
+                    </div>
+                    <div class="blog-actions">
+                        <button class="btn-edit" data-id="${blogId}" data-title="${escapeHtml(data.title)}" data-content="${escapeHtml(data.content)}">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button class="btn-delete" data-id="${blogId}">
+                            <i class="fas fa-trash-alt"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            `;
+            blogsList.appendChild(col);
+        });
+
+        attachBlogActions();
+    }, (err) => {
+        if (loadingSpinner) loadingSpinner.style.display = 'none';
+        console.error('Error loading profile blogs:', err);
+    });
+}
+
+// ===========================
+// Attach Edit / Delete Actions
+// ===========================
+function attachBlogActions() {
+    document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.onclick = async () => {
+            const blogId = btn.getAttribute('data-id');
+            try {
+                const blogDoc = await getDoc(doc(db, 'blogs', blogId));
+                if (blogDoc.exists()) {
+                    const data = blogDoc.data();
+                    editBlogId = blogId;
+                    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit"></i> Edit Blog';
+                    document.getElementById('blogTitleInput').value = data.title;
+                    document.getElementById('blogContentInput').value = data.content;
+                    openBlogModal();
+                }
+            } catch (err) {
+                showToast('Error loading blog!', 'error');
+            }
+        };
+    });
+
+    document.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.onclick = async () => {
+            const blogId = btn.getAttribute('data-id');
+            if (!confirm('Delete this blog? This cannot be undone.')) return;
+            try {
+                await deleteDoc(doc(db, 'blogs', blogId));
+                showToast('Blog deleted successfully!');
+            } catch (err) {
+                showToast('Error deleting blog!', 'error');
+            }
+        };
+    });
+}
+
+// ===========================
+// Blog Modal: Open / Save
+// ===========================
+function openBlogModal() {
+    const modalEl = document.getElementById('blogModal');
+    if (!modalEl) return;
+    if (!blogModalInstance) blogModalInstance = new bootstrap.Modal(modalEl);
+    blogModalInstance.show();
+}
+
+const createBlogBtn = document.getElementById('createBlogBtn');
 if (createBlogBtn) {
     createBlogBtn.addEventListener('click', () => {
-        editBlogId = null;
-        document.getElementById('modalTitle').innerHTML = '<i class="fas fa-plus"></i> Create New Blog';
-        document.getElementById('blogTitle').value = '';
-        document.getElementById('blogContent').value = '';
-        
-        const modalElement = document.getElementById('blogModal');
-        if (!blogModalInstance) {
-            blogModalInstance = new bootstrap.Modal(modalElement);
+        if (!currentUser) {
+            window.location.href = 'login.html';
+            return;
         }
-        blogModalInstance.show();
+        editBlogId = null;
+        const titleEl = document.getElementById('modalTitle');
+        if (titleEl) titleEl.innerHTML = '<i class="fas fa-plus"></i> Create New Blog';
+        const t = document.getElementById('blogTitleInput');
+        const c = document.getElementById('blogContentInput');
+        if (t) t.value = '';
+        if (c) c.value = '';
+        openBlogModal();
     });
 }
 
-// ===========================
-// Save Blog (Create/Update)
-// ===========================
+const saveBlogBtn = document.getElementById('saveBlogBtn');
 if (saveBlogBtn) {
     saveBlogBtn.addEventListener('click', async () => {
-        const title = document.getElementById('blogTitle').value.trim();
-        const content = document.getElementById('blogContent').value.trim();
-        const user = auth.currentUser;
-        
-        if (!user) {
-            alert('You must be logged in to create/edit blogs!');
-            return;
-        }
-        
-        if (!title || !content) {
-            alert('Please fill in all fields!');
-            return;
-        }
-        
+        if (!currentUser) return showToast('Please login first!', 'error');
+
+        const title = document.getElementById('blogTitleInput')?.value.trim();
+        const content = document.getElementById('blogContentInput')?.value.trim();
+
+        if (!title || !content) return showToast('Please fill in title and content!', 'error');
+
+        saveBlogBtn.disabled = true;
+        saveBlogBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
         try {
-            saveBlogBtn.disabled = true;
-            saveBlogBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
-            
             if (editBlogId) {
-                // Update existing blog
-                const blogRef = doc(db, 'blogs', editBlogId);
-                await updateDoc(blogRef, {
-                    title: title,
-                    content: content,
-                    updatedAt: serverTimestamp()
-                });
-                alert('Blog updated successfully!');
+                await updateDoc(doc(db, 'blogs', editBlogId), { title, content });
+                showToast('Blog updated successfully!');
             } else {
-                // Create new blog
-                const newBlogRef = doc(collection(db, 'blogs'));
-                await setDoc(newBlogRef, {
-                    title: title,
-                    content: content,
-                    uid: user.uid,
-                    userEmail: user.email,
-                    createdAt: serverTimestamp(),
-                    updatedAt: serverTimestamp()
+                await addDoc(collection(db, 'blogs'), {
+                    title,
+                    content,
+                    uid: currentUser.uid,
+                    authorEmail: currentUser.email,
+                    createdAt: serverTimestamp()
                 });
-                alert('Blog created successfully!');
+                showToast('Blog published successfully!');
             }
-            
-            // Close modal and reset
-            blogModalInstance.hide();
-            document.getElementById('blogTitle').value = '';
-            document.getElementById('blogContent').value = '';
+
+            blogModalInstance?.hide();
             editBlogId = null;
-            
-        } catch (error) {
-            console.error('Error saving blog:', error);
-            alert('Error saving blog: ' + error.message);
+        } catch (err) {
+            showToast('Error saving blog: ' + err.message, 'error');
         } finally {
             saveBlogBtn.disabled = false;
             saveBlogBtn.innerHTML = '<i class="fas fa-save"></i> Save Blog';
@@ -288,205 +434,57 @@ if (saveBlogBtn) {
 }
 
 // ===========================
-// Display Blogs
+// Single Blog Detail Page
 // ===========================
-const blogsList = document.getElementById('blogsList');
-
-if (blogsList) {
-    const loadingSpinner = document.getElementById('loadingSpinner');
-    const noBlogsMessage = document.getElementById('noBlogsMessage');
-    
-    // Show loading spinner
-    if (loadingSpinner) loadingSpinner.style.display = 'block';
-    
-    onAuthStateChanged(auth, async (user) => {
-        let q;
-        
-        // Check if we're on profile page
-        if (window.location.pathname.includes('profile.html')) {
-            if (!user) {
-                alert('Please login to access your profile!');
-                window.location.href = 'login.html';
-                return;
-            }
-            // Show only user's blogs
-            q = query(collection(db, 'blogs'), where('uid', '==', user.uid), orderBy('createdAt', 'desc'));
-        } else {
-            // Show all blogs on home page
-            q = query(collection(db, 'blogs'), orderBy('createdAt', 'desc'));
-        }
-        
-        // Real-time listener
-        onSnapshot(q, (snapshot) => {
-            if (loadingSpinner) loadingSpinner.style.display = 'none';
-            blogsList.innerHTML = '';
-            
-            if (snapshot.empty) {
-                if (noBlogsMessage) noBlogsMessage.style.display = 'block';
-                return;
-            }
-            
-            if (noBlogsMessage) noBlogsMessage.style.display = 'none';
-            
-            snapshot.forEach((docSnap) => {
-                const data = docSnap.data();
-                const blogId = docSnap.id;
-                
-                // Create blog card
-                const col = document.createElement('div');
-                col.className = 'col-md-6 col-lg-4';
-                
-                const isOwner = user && data.uid === user.uid && window.location.pathname.includes('profile.html');
-                
-                col.innerHTML = `
-                    <div class="blog-card">
-                        <h3>${escapeHtml(data.title)}</h3>
-                        <p>${escapeHtml(data.content.substring(0, 150))}${data.content.length > 150 ? '...' : ''}</p>
-                        <a href="blog.html?id=${blogId}" class="btn-read-more">
-                            <i class="fas fa-book-open"></i> Read More
-                        </a>
-                        ${isOwner ? `
-                            <div class="blog-actions">
-                                <button class="btn-edit" data-id="${blogId}">
-                                    <i class="fas fa-edit"></i> Edit
-                                </button>
-                                <button class="btn-delete" data-id="${blogId}">
-                                    <i class="fas fa-trash"></i> Delete
-                                </button>
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-                
-                blogsList.appendChild(col);
-            });
-            
-            // Add event listeners for edit and delete buttons
-            attachBlogActions();
-        });
-    });
-}
-
-// ===========================
-// Attach Edit/Delete Actions
-// ===========================
-function attachBlogActions() {
-    // Edit buttons
-    document.querySelectorAll('.btn-edit').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-            const blogId = e.currentTarget.getAttribute('data-id');
-            
-            try {
-                const blogDoc = await getDoc(doc(db, 'blogs', blogId));
-                
-                if (blogDoc.exists()) {
-                    const data = blogDoc.data();
-                    editBlogId = blogId;
-                    
-                    document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit"></i> Edit Blog';
-                    document.getElementById('blogTitle').value = data.title;
-                    document.getElementById('blogContent').value = data.content;
-                    
-                    const modalElement = document.getElementById('blogModal');
-                    if (!blogModalInstance) {
-                        blogModalInstance = new bootstrap.Modal(modalElement);
-                    }
-                    blogModalInstance.show();
-                } else {
-                    alert('Blog not found!');
-                }
-            } catch (error) {
-                console.error('Error fetching blog:', error);
-                alert('Error loading blog: ' + error.message);
-            }
-        });
-    });
-    
-    // Delete buttons
-    document.querySelectorAll('.btn-delete').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-            const blogId = e.currentTarget.getAttribute('data-id');
-            
-            if (confirm('Are you sure you want to delete this blog? This action cannot be undone.')) {
-                try {
-                    await deleteDoc(doc(db, 'blogs', blogId));
-                    alert('Blog deleted successfully!');
-                } catch (error) {
-                    console.error('Error deleting blog:', error);
-                    alert('Error deleting blog: ' + error.message);
-                }
-            }
-        });
-    });
-}
-
-// ===========================
-// Single Blog Page
-// ===========================
-if (window.location.pathname.includes('blog.html')) {
+async function loadBlogDetail(user) {
     const urlParams = new URLSearchParams(window.location.search);
     const blogId = urlParams.get('id');
-    
+
     const loadingSpinner = document.getElementById('loadingSpinner');
     const blogDetail = document.getElementById('blogDetail');
     const errorMessage = document.getElementById('errorMessage');
-    const blogTitle = document.getElementById('blogTitle');
-    const blogContent = document.getElementById('blogContent');
-    const blogDate = document.getElementById('blogDate');
-    
-    if (blogId) {
-        getDoc(doc(db, 'blogs', blogId)).then(docSnap => {
-            if (loadingSpinner) loadingSpinner.style.display = 'none';
-            
-            if (docSnap.exists()) {
-                const data = docSnap.data();
-                
-                if (blogTitle) blogTitle.textContent = data.title;
-                if (blogContent) blogContent.textContent = data.content;
-                if (blogDate && data.createdAt) {
-                    const date = data.createdAt.toDate();
-                    blogDate.textContent = date.toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                    });
-                }
-                
-                if (blogDetail) blogDetail.style.display = 'block';
-            } else {
-                if (errorMessage) errorMessage.style.display = 'block';
+
+    if (!blogId) {
+        if (loadingSpinner) loadingSpinner.style.display = 'none';
+        if (errorMessage) errorMessage.style.display = 'block';
+        return;
+    }
+
+    try {
+        const docSnap = await getDoc(doc(db, 'blogs', blogId));
+        if (loadingSpinner) loadingSpinner.style.display = 'none';
+
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+
+            document.getElementById('blogDetailTitle').textContent = data.title;
+            document.getElementById('blogDetailContent').textContent = data.content;
+
+            const dateEl = document.getElementById('blogDetailDate');
+            if (dateEl && data.createdAt) {
+                dateEl.textContent = new Date(data.createdAt.seconds * 1000).toLocaleDateString('en-US', {
+                    year: 'numeric', month: 'long', day: 'numeric'
+                });
             }
-        }).catch(error => {
-            console.error('Error fetching blog:', error);
-            if (loadingSpinner) loadingSpinner.style.display = 'none';
+
+            const authorEl = document.getElementById('blogDetailAuthor');
+            if (authorEl) authorEl.textContent = data.authorEmail || 'Anonymous';
+
+            if (blogDetail) blogDetail.style.display = 'block';
+        } else {
             if (errorMessage) errorMessage.style.display = 'block';
-        });
-    } else {
+        }
+    } catch (err) {
+        console.error('Error loading blog detail:', err);
         if (loadingSpinner) loadingSpinner.style.display = 'none';
         if (errorMessage) errorMessage.style.display = 'block';
     }
 }
 
 // ===========================
-// Utility Functions
-// ===========================
-function escapeHtml(text) {
-    const map = {
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#039;'
-    };
-    return text.replace(/[&<>"']/g, m => map[m]);
-}
-
-// ===========================
-// Initialize Bootstrap Modal
+// Init Bootstrap Modal
 // ===========================
 document.addEventListener('DOMContentLoaded', () => {
-    const modalElement = document.getElementById('blogModal');
-    if (modalElement) {
-        blogModalInstance = new bootstrap.Modal(modalElement);
-    }
+    const modalEl = document.getElementById('blogModal');
+    if (modalEl) blogModalInstance = new bootstrap.Modal(modalEl);
 });
